@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hábitos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#F8F7F3;
+    --card:#FFFFFF;
+    --text:#15171B;
+    --muted:#8B8D91;
+    --border:#E7E5DF;
+    --accent:#3C5A76;
+    --accent-bg:#E9F0F5;
+    --green:#2FA86A;
+    --yellow:#E8A800;
+    --red:#D8493A;
+    --dark:#0E0F12;
+    --dark-card:#191A1F;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+  #app{max-width:960px;margin:0 auto;padding:28px 24px 60px 24px;}
+  svg.ic{display:block;}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+  .topbar h1{font-family:'Archivo Black',sans-serif;font-size:20px;margin:0;letter-spacing:.2px;}
+  .tabs{display:flex;align-items:center;gap:22px;}
+  .tabs button{border:none;background:none;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;padding:4px 0;}
+  .tabs button.active{color:var(--text);border-bottom:2px solid var(--text);}
+  .icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);}
+  .icon-btn:active{transform:scale(.94);}
+  .save-state{font-size:11px;color:var(--muted);margin-left:10px;white-space:nowrap;}
+
+  .spec{position:relative;border:1px solid var(--border);border-radius:16px;background:var(--card);}
+  .spec:before,.spec:after,.spec .cA,.spec .cB{content:"+";position:absolute;color:#C9C7BF;font-size:13px;line-height:1;font-family:monospace;}
+  .spec:before{top:-7px;left:-7px;}
+  .spec:after{top:-7px;right:-7px;}
+  .spec .cA{bottom:-7px;left:-7px;}
+  .spec .cB{bottom:-7px;right:-7px;}
+
+  .date-row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:22px;flex-wrap:wrap;}
+  .date-block{position:relative;}
+  .eyebrow{font-size:11px;letter-spacing:1.4px;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:10px;}
+  .date-arrows{display:inline-flex;gap:4px;}
+  .date-arrows button{width:20px;height:20px;border:1px solid var(--border);background:var(--card);border-radius:6px;font-size:12px;cursor:pointer;color:var(--text);display:inline-flex;align-items:center;justify-content:center;padding:0;}
+  .date-arrows button:disabled{opacity:.35;cursor:default;}
+  .big-date{font-family:'Archivo Black',sans-serif;font-size:clamp(24px,4vw,38px);line-height:1.05;text-transform:capitalize;margin:0;cursor:pointer;}
+  .hidden-date-input{position:absolute;inset:0;opacity:0;cursor:pointer;width:1px;height:1px;}
+
+  .mood-chart-card{padding:14px 20px 16px 20px;min-width:260px;flex:1;max-width:340px;}
+  .mood-chart-card .eyebrow{margin-bottom:2px;}
+  .mood-chart-title{font-size:12.5px;font-weight:700;margin-bottom:6px;}
+  .mood-chart-sub{font-size:11px;color:var(--muted);margin-top:4px;}
+
+  .mood-card{padding:22px 24px;margin-bottom:22px;}
+  .mood-title{font-size:17px;font-weight:800;margin:6px 0 14px 0;}
+  .mood-grid{display:flex;gap:10px;flex-wrap:wrap;}
+  .mood-opt{flex:1;min-width:78px;border:1px solid var(--border);border-radius:12px;padding:16px 8px 12px 8px;text-align:center;cursor:pointer;background:var(--card);}
+  .mood-opt.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);}
+  .mood-dot{width:26px;height:26px;border-radius:50%;margin:0 auto 8px auto;}
+  .mood-opt span{font-size:12px;color:var(--text);}
+
+  .cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+  .cat-card{padding:18px 18px 8px 18px;}
+  .cat-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .cat-head .ic{color:var(--accent);flex-shrink:0;}
+  .cat-head .name{font-weight:800;font-size:15px;flex:1;}
+  .cat-pct{background:var(--accent-bg);color:var(--accent);font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;}
+  .habit-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--border);gap:10px;flex-wrap:wrap;}
+  .habit-row:first-of-type{border-top:none;}
+  .habit-name-wrap{display:flex;align-items:center;gap:8px;min-width:0;}
+  .habit-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .streak-pill{font-size:10.5px;color:var(--accent);border:1px solid var(--accent-bg);background:var(--accent-bg);border-radius:20px;padding:1px 7px;flex-shrink:0;white-space:nowrap;}
+  .tri{display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;flex-shrink:0;}
+  .tri button{border:none;background:var(--card);font-size:12px;font-weight:600;color:var(--text);padding:6px 10px;cursor:pointer;border-left:1px solid var(--border);}
+  .tri button:first-child{border-left:none;}
+  .tri button.on{background:var(--accent);color:#fff;}
+  .tri button.na{color:var(--muted);}
+  .tri button.na.on{background:var(--muted);color:#fff;}
+  .empty-note{text-align:center;color:var(--muted);font-size:13px;padding:30px 0;}
+
+  .stats-datebar{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+  .stats-datebar .eyebrow{margin-bottom:0;}
+  .stats-datebar .lbl-date{font-size:14px;font-weight:700;text-transform:capitalize;}
+
+  .whoop-card{background:radial-gradient(120% 100% at 50% 0%,#22232a 0%,var(--dark) 65%);border-radius:20px;padding:30px 24px;color:#fff;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:30px;align-items:center;justify-content:center;}
+  .whoop-ring{position:relative;width:170px;height:170px;flex-shrink:0;}
+  .whoop-ring svg{transform:rotate(-90deg);}
+  .whoop-ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .whoop-ring .center b{font-family:'Archivo Black',sans-serif;font-size:38px;line-height:1;}
+  .whoop-ring .center span{font-size:11px;color:#9a9ba0;margin-top:6px;}
+  .whoop-info{color:#c7c8cc;font-size:13px;max-width:220px;line-height:1.6;}
+  .whoop-info b{color:#fff;display:block;font-size:14px;margin-bottom:4px;}
+
+  .trend-wrap{background:var(--dark-card);border-radius:20px;padding:20px 20px 16px 20px;margin-bottom:18px;}
+  .trend-label{font-size:11px;color:#9a9ba0;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;}
+  .trend-bars{display:flex;align-items:flex-end;justify-content:space-between;height:96px;gap:10px;}
+  .trend-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}
+  .trend-bar{width:100%;max-width:30px;border-radius:6px;transition:height .3s;}
+  .trend-day{font-size:10px;color:#9a9ba0;margin-top:8px;font-weight:700;}
+
+  .stats-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:6px;}
+  .habit-stat-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);}
+  .habit-stat-row:first-of-type{border-top:none;}
+  .habit-stat-info{flex:1;min-width:0;}
+  .habit-stat-name{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px;gap:8px;}
+  .habit-stat-name .streak{font-weight:800;color:var(--accent);white-space:nowrap;}
+  .bar-track{height:6px;background:#EFEEE9;border-radius:4px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:4px;background:var(--accent);}
+
+  .manage-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:20px;align-items:start;}
+  @media (max-width:720px){.manage-grid{grid-template-columns:1fr;}}
+  .manage-block{padding:18px;}
+  .manage-block h3{font-size:14px;margin:0 0 12px 0;}
+  .field-row{display:flex;gap:8px;margin-bottom:10px;}
+  .field-row input[type=text]{flex:1;border:1px solid var(--border);border-radius:9px;padding:0 12px;height:38px;font-size:13.5px;background:#FCFCFA;color:var(--text);}
+  .field-row select{border:1px solid var(--border);border-radius:9px;padding:0 10px;height:38px;font-size:13px;background:#FCFCFA;color:var(--text);}
+  .field-row label.na-toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;padding:0 4px;}
+  .icon-strip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .icon-strip button{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:#FCFCFA;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);}
+  .icon-strip button.sel{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);}
+  .add-btn{width:100%;height:38px;border:none;border-radius:9px;background:var(--text);color:#fff;font-weight:700;font-size:13.5px;cursor:pointer;}
+  .add-btn:disabled{opacity:.35;cursor:default;}
+  .list-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13.5px;}
+  .list-row:first-of-type{border-top:none;}
+  .list-row .ic{color:var(--muted);flex-shrink:0;}
+  .list-row .name{flex:1;}
+  .list-row .del{border:none;background:none;color:var(--red);font-size:18px;cursor:pointer;padding:0 4px;}
+  .footer-note{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ---------- iconos minimalistas (estilo trazo fino tipo SF Symbols) ---------- */
+const ICONS = {
+  sun: `<path d="M12 3v2.2M12 18.8V21M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M3 12h2.2M18.8 12H21M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.6"/>`,
+  heart: `<path d="M3 11.2h3.3l1.7-3.4 2.6 6.8 1.7-3.4H21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+  warning: `<path d="M12 3.6 21.3 20H2.7L12 3.6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/><path d="M12 9.6v4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="17" r="0.9" fill="currentColor"/>`,
+  bolt: `<path d="M12.5 3 5 13.5h5.2L10.8 21 19 10.2h-5.4L12.5 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>`,
+  moon: `<path d="M20 14.3A8.4 8.4 0 1 1 9.7 4a6.7 6.7 0 0 0 10.3 10.3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>`,
+  book: `<path d="M4 5.5C6 4.6 8.8 4.3 12 5.4c3.2-1.1 6-.8 8-.0v13.6c-2-.8-4.8-1.1-8 0-3.2-1.1-6-.8-8 0V5.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/><path d="M12 5.4v13.6" stroke="currentColor" stroke-width="1.6"/>`,
+  drop: `<path d="M12 3.5C9 8 6.5 11.4 6.5 14.6a5.5 5.5 0 0 0 11 0C17.5 11.4 15 8 12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>`,
+  leaf: `<path d="M20 4.5C11 4 5 9 5 15c0 2.2 1.6 4.5 4.4 4.5C16 19.5 20.5 12.7 20 4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/><path d="M9 19c1-4 4-8 9-12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
+  shield: `<path d="M12 3.4 19 6v6c0 4.6-3 7.7-7 8.6-4-.9-7-4-7-8.6V6l7-2.6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>`,
+};
+const ICON_KEYS = Object.keys(ICONS);
+function iconSvg(key, size){
+  size = size || 18;
+  return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">${ICONS[key]||ICONS.sun}</svg>`;
+}
+
+/* ---------- datos por defecto ---------- */
+const DEFAULT_CATEGORIES = [
+  { id:"c1", name:"Hábitos", icon:"sun" },
+  { id:"c2", name:"Deporte", icon:"heart" },
+  { id:"c3", name:"Demonio", icon:"warning" },
+  { id:"c4", name:"Dolores", icon:"bolt" },
+];
+const DEFAULT_HABITS = [
+  { id:"h1",  name:"No tener prisa",       categoryId:"c1" },
+  { id:"h2",  name:"Lectura matutina",     categoryId:"c1" },
+  { id:"h3",  name:"Meditar",              categoryId:"c1" },
+  { id:"h4",  name:"Estirar",              categoryId:"c1" },
+  { id:"h5",  name:"Hacer feliz a alguien",categoryId:"c1" },
+  { id:"h6",  name:"Leer o escribir",      categoryId:"c1" },
+  { id:"h7",  name:"Bien en la oficina",   categoryId:"c1", hasNA:true },
+  { id:"h8",  name:"Yoga",                 categoryId:"c2" },
+  { id:"h9",  name:"Fútbol",               categoryId:"c2" },
+  { id:"h10", name:"Tenis",                categoryId:"c2" },
+  { id:"h11", name:"Pádel",                categoryId:"c2" },
+  { id:"h12", name:"Lesión",               categoryId:"c2" },
+  { id:"h13", name:"RRSS",                 categoryId:"c3" },
+  { id:"h14", name:"Cervezas",             categoryId:"c3" },
+  { id:"h15", name:"Pastillas",            categoryId:"c3" },
+  { id:"h16", name:"Espalda alta",         categoryId:"c4" },
+  { id:"h17", name:"Espalda media",        categoryId:"c4" },
+  { id:"h18", name:"Espalda baja",         categoryId:"c4" },
+  { id:"h19", name:"Estómago",             categoryId:"c4" },
+  { id:"h20", name:"Cabeza",               categoryId:"c4" },
+  { id:"h21", name:"Rojo",                 categoryId:"c4" },
+  { id:"h22", name:"Dormir mal",           categoryId:"c4" },
+];
+const MOODS = [
+  { label:"Muy contento", color:"#12213A", value:5 },
+  { label:"Contento",     color:"#2F5C86", value:4 },
+  { label:"Normal",       color:"#6FA8C9", value:3 },
+  { label:"Tristón",      color:"#A9CFE3", value:2 },
+  { label:"Run run",      color:"transparent", value:1 },
+];
+
+let state = {
+  categories: DEFAULT_CATEGORIES,
+  habits: DEFAULT_HABITS,
+  log: {},            // { "YYYY-MM-DD": { mood: 0-4|null, values:{habitId: 0|0.5|1|'na'} } }
+  tab: "hoy",
+  selectedDate: todayKey(),
+  loading: true,
+  saving: false,
+  saveError: false,
+  newHabitName: "",
+  newHabitCat: DEFAULT_CATEGORIES[0].id,
+  newHabitNA: false,
+  newCatName: "",
+  newCatIcon: "sun",
+};
+
+/* ---------- utilidades de fecha ---------- */
+function todayKey(){ return toKey(new Date()); }
+function toKey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function fromKey(k){ const [y,m,d]=k.split("-").map(Number); return new Date(y,m-1,d); }
+function addDays(k,n){ const d=fromKey(k); d.setDate(d.getDate()+n); return toKey(d); }
+function lastNKeysEnding(endKey,n){ const a=[]; for(let i=n-1;i>=0;i--) a.push(addDays(endKey,-i)); return a; }
+function dateBigLabel(k){
+  const d = fromKey(k);
+  const diff = Math.round((fromKey(todayKey()) - d) / 86400000);
+  const full = d.toLocaleDateString("es-ES",{weekday:"long", day:"numeric", month:"long", year: d.getFullYear()!==new Date().getFullYear() ? "numeric": undefined});
+  const cap = full.charAt(0).toUpperCase()+full.slice(1);
+  let eyebrow = "";
+  if(diff===0) eyebrow="HOY";
+  else if(diff===1) eyebrow="AYER";
+  else eyebrow = diff+" DÍAS ATRÁS";
+  return { eyebrow, big: cap };
+}
+
+/* ---------- entradas de log ---------- */
+function dayEntry(k){ return state.log[k] || { mood:null, values:{} }; }
+function habitValue(k, hid){ const e=dayEntry(k); return e.values ? e.values[hid] : undefined; }
+function setHabitValue(k, hid, v){
+  if(!state.log[k]) state.log[k] = { mood:null, values:{} };
+  if(!state.log[k].values) state.log[k].values = {};
+  state.log[k].values[hid] = v;
+}
+function setMood(k, idx){
+  if(!state.log[k]) state.log[k] = { mood:null, values:{} };
+  state.log[k].mood = idx;
+}
+function scoreOverHabits(k, habitList){
+  const e = dayEntry(k);
+  let sum=0, count=0;
+  habitList.forEach(h=>{
+    const v = e.values ? e.values[h.id] : undefined;
+    if(v==='na' || v===undefined) return;
+    sum += v; count += 1;
+  });
+  if(count===0) return null;
+  return Math.round((sum/count)*100);
+}
+function dayScore(k){ const s = scoreOverHabits(k, state.habits); return s===null?0:s; }
+function catScore(k, catId){
+  const hs = state.habits.filter(h=>h.categoryId===catId);
+  const s = scoreOverHabits(k, hs);
+  return s===null?0:s;
+}
+function zoneColorVar(score){
+  if(score>=67) return "green";
+  if(score>=34) return "yellow";
+  return "red";
+}
+function zoneColorHex(score){
+  if(score>=67) return "#2FA86A";
+  if(score>=34) return "#E8A800";
+  return "#D8493A";
+}
+function habitStreak(hid){
+  let streak=0, cursor=todayKey();
+  const todayVal = state.log[cursor]?.values?.[hid];
+  if(todayVal===undefined) cursor = addDays(cursor,-1);
+  while(true){
+    const v = state.log[cursor]?.values?.[hid];
+    if(v===1){ streak++; cursor=addDays(cursor,-1); }
+    else if(v==='na'){ cursor=addDays(cursor,-1); } // no cuenta ni rompe la racha
+    else break;
+  }
+  return streak;
+}
+function habitWeekRate(hid){
+  const week = lastNKeysEnding(todayKey(),7);
+  let sum=0,count=0;
+  week.forEach(k=>{ const v=state.log[k]?.values?.[hid]; if(v==='na'||v===undefined) return; sum+=v; count+=1; });
+  return count? Math.round((sum/count)*100) : 0;
+}
+function habitWeekRateForGroup(ids, endKey){
+  const week = lastNKeysEnding(endKey,7);
+  let sum=0,count=0;
+  week.forEach(k=>{ ids.forEach(id=>{ const v=state.log[k]?.values?.[id]; if(v==='na'||v===undefined) return; sum+=v; count+=1; }); });
+  return count? Math.round((sum/count)*100) : 0;
+}
+function moodNumericValue(k){ const e = state.log[k]; if(!e || e.mood==null) return null; return MOODS[e.mood].value; }
+
+/* ---------- persistencia ---------- */
+const CURRENT_DATA_VERSION = 2;
+const LOCAL_KEY = "habit_tracker_data_local_v1";
+function mergeDefaults(){
+  // añade cualquier categoría/hábito por defecto que aún no exista (por id), sin tocar lo que el usuario ya tenga
+  DEFAULT_CATEGORIES.forEach(dc=>{ if(!state.categories.some(c=>c.id===dc.id)) state.categories.push({...dc}); });
+  DEFAULT_HABITS.forEach(dh=>{ if(!state.habits.some(h=>h.id===dh.id)) state.habits.push({...dh}); });
+}
+function readLocal(){
+  try{ const raw = localStorage.getItem(LOCAL_KEY); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+function writeLocal(data){
+  try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(data)); return true; }
+  catch(e){ console.error("Error guardando en localStorage:", e); return false; }
+}
+async function loadState(){
+  let data = null;
+  let source = "none";
+  // 1) intenta la nube (cuenta de Claude)
+  try{
+    const res = await window.storage.get("habit_tracker_data");
+    if(res && res.value){ data = JSON.parse(res.value); source = "cloud"; }
+  }catch(e){ /* no disponible o clave inexistente */ }
+  // 2) si no hay nada en la nube, usa lo que haya en este navegador
+  if(!data){ const local = readLocal(); if(local){ data = local; source = "local"; } }
+
+  let needsMigration = true;
+  if(data){
+    if(data.categories) state.categories = data.categories;
+    if(data.habits) state.habits = data.habits;
+    if(data.log) state.log = data.log;
+    needsMigration = !data.version || data.version < CURRENT_DATA_VERSION;
+  } else {
+    needsMigration = false; // primera vez, ya se parte de los valores por defecto completos
+  }
+  if(needsMigration) mergeDefaults();
+  if(state.categories.length) state.newHabitCat = state.categories[0].id;
+  state.loading = false; render();
+  if(needsMigration || source==="local") persist();
+}
+async function persist(){
+  state.saving = true; render();
+  const payload = { categories: state.categories, habits: state.habits, log: state.log, version: CURRENT_DATA_VERSION };
+  const jsonPayload = JSON.stringify(payload);
+
+  // guardado local: inmediato y fiable, es la fuente de verdad para que nunca se pierdan datos
+  writeLocal(payload);
+
+  // sincronización con la cuenta de Claude en segundo plano, sin bloquear ni alarmar si falla
+  window.storage.set("habit_tracker_data", jsonPayload, false)
+    .then(result=>{ state.cloudSynced = !!result; render(); })
+    .catch(e=>{ console.warn("Sincronización con la cuenta no disponible ahora mismo:", e); state.cloudSynced=false; render(); });
+
+  state.saving = false; render();
+}
+
+/* ---------- acciones ---------- */
+function setTri(hid, v){ setHabitValue(state.selectedDate, hid, v); render(); persist(); }
+function pickMood(idx){ setMood(state.selectedDate, idx); render(); persist(); }
+function go(delta){ const next=addDays(state.selectedDate, delta); if(next>todayKey()) return; state.selectedDate=next; render(); }
+function jump(v){ if(!v) return; if(v>todayKey()) v=todayKey(); state.selectedDate=v; render(); }
+function setTab(t){ state.tab=t; render(); }
+
+function addCategory(){
+  const name = state.newCatName.trim(); if(!name) return;
+  const id = "c"+Date.now();
+  state.categories = [...state.categories, {id, name, icon: state.newCatIcon}];
+  state.newCatName=""; state.newCatIcon="sun";
+  render(); persist();
+}
+function removeCategory(id){
+  state.categories = state.categories.filter(c=>c.id!==id);
+  state.habits = state.habits.filter(h=>h.categoryId!==id);
+  render(); persist();
+}
+function addHabit(){
+  const name = state.newHabitName.trim(); if(!name || !state.newHabitCat) return;
+  const id = "h"+Date.now();
+  const h = {id, name, categoryId: state.newHabitCat};
+  if(state.newHabitNA) h.hasNA = true;
+  state.habits = [...state.habits, h];
+  state.newHabitName=""; state.newHabitNA=false;
+  render(); persist();
+}
+function removeHabit(id){
+  state.habits = state.habits.filter(h=>h.id!==id);
+  render(); persist();
+}
+
+/* ---------- exportar a excel ---------- */
+function exportExcel(){
+  const dates = Object.keys(state.log).sort();
+  if(!dates.length){ alert("Todavía no hay datos guardados para exportar."); return; }
+  const rows = dates.map(k=>{
+    const e = dayEntry(k);
+    const row = { Fecha:k, "Estado de ánimo": e.mood!=null ? MOODS[e.mood].label : "" };
+    state.habits.forEach(h=>{
+      const v = e.values ? e.values[h.id] : undefined;
+      row[h.name] = v===1 ? "Sí" : v===0.5 ? "½" : v==='na' ? "N.A." : v===0 ? "No" : "";
+    });
+    row["Puntuación del día (%)"] = dayScore(k);
+    return row;
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Hábitos");
+  XLSX.writeFile(wb, "historial_habitos.xlsx");
+}
+
+/* ---------- svg anillo ---------- */
+function ringSvg(size, stroke, pct, colorHex, bg){
+  const r=(size-stroke)/2, c=2*Math.PI*r, off=c-(pct/100)*c;
+  return `<svg width="${size}" height="${size}">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${bg}" stroke-width="${stroke}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${colorHex}" stroke-width="${stroke}"
+      stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"
+      style="transition:stroke-dashoffset .5s ease"/>
+  </svg>`;
+}
+function spec(inner){ return `<div class="spec">${inner}<span class="cA"></span><span class="cB"></span></div>`; }
+
+/* ---------- gráfica de líneas: estado de ánimo ---------- */
+function moodLineChart(){
+  const N = 14;
+  const days = lastNKeysEnding(todayKey(), N);
+  const w = 280, h = 70, padX = 6, padY = 8;
+  const stepX = (w - padX*2) / (N-1);
+  const yFor = v => padY + (h - padY*2) * (1 - (v-1)/4);
+  const pts = days.map((k,i)=>{ const v = moodNumericValue(k); return v==null ? null : { x: padX + i*stepX, y: yFor(v) }; });
+
+  let segments = [];
+  let current = [];
+  pts.forEach(p=>{
+    if(p){ current.push(p); }
+    else { if(current.length) segments.push(current); current=[]; }
+  });
+  if(current.length) segments.push(current);
+
+  const paths = segments.map(seg=>{
+    const d = seg.map((p,i)=> (i===0?"M":"L")+p.x.toFixed(1)+","+p.y.toFixed(1)).join(" ");
+    return `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }).join("");
+  const dots = pts.map(p=> p ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.6" fill="var(--accent)"/>` : "").join("");
+
+  const lastDefined = [...pts].reverse().find(Boolean);
+  const lastKeyIdx = pts.map((p,i)=>p?i:-1).filter(i=>i>=0).pop();
+  const lastMoodLabel = lastKeyIdx!=null ? (()=>{ const k=days[lastKeyIdx]; const e=state.log[k]; return e && e.mood!=null ? MOODS[e.mood].label : ""; })() : "";
+
+  return `
+    <div class="mood-chart-sub" style="margin-top:0;margin-bottom:6px;">Últimos ${N} días</div>
+    <svg width="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="overflow:visible;">
+      ${paths}${dots}
+    </svg>
+    <div class="mood-chart-sub">${lastMoodLabel ? "Último registro: "+lastMoodLabel : "Sin registros de ánimo todavía"}</div>
+  `;
+}
+
+/* ---------- tri-estado (con soporte N.A.) ---------- */
+function triControl(h, value){
+  const naBtn = h.hasNA ? `<button class="na ${value==='na'?'on':''}" onclick="setTri('${h.id}','na')">N.A.</button>` : "";
+  return `<div class="tri">
+    ${naBtn}
+    <button class="${value===0?'on':''}" onclick="setTri('${h.id}',0)">No</button>
+    <button class="${value===0.5?'on':''}" onclick="setTri('${h.id}',0.5)">½</button>
+    <button class="${value===1?'on':''}" onclick="setTri('${h.id}',1)">Sí</button>
+  </div>`;
+}
+
+/* ---------- render: pestaña Hoy ---------- */
+function renderHoy(){
+  const k = state.selectedDate;
+  const { eyebrow, big } = dateBigLabel(k);
+  const isToday = k===todayKey();
+
+  const dateBlock = `
+    <div class="date-block">
+      <div class="eyebrow">${eyebrow}
+        <span class="date-arrows">
+          <button onclick="go(-1)">‹</button>
+          <button ${isToday?"disabled":""} onclick="go(1)">›</button>
+        </span>
+      </div>
+      <h2 class="big-date">${big}
+        <input type="date" class="hidden-date-input" value="${k}" max="${todayKey()}" onchange="jump(this.value)">
+      </h2>
+    </div>`;
+
+  const moodChart = spec(`<div class="mood-chart-card">
+      <div class="eyebrow">ESTADO DE ÁNIMO</div>
+      <div class="mood-chart-title">Evolución</div>
+      ${moodLineChart()}
+    </div>`);
+
+  const entryToday = dayEntry(k);
+  const moodCard = spec(`
+    <div class="mood-card">
+      <div class="eyebrow">ESTADO DE ÁNIMO</div>
+      <div class="mood-title">¿Cómo te sientes hoy?</div>
+      <div class="mood-grid">
+        ${MOODS.map((m,i)=>`
+          <div class="mood-opt ${entryToday.mood===i?'sel':''}" onclick="pickMood(${i})">
+            <div class="mood-dot" style="background:${m.color==='transparent'?'#fff':m.color};border:${m.color==='transparent'?'2px solid #D8D6CE':'none'}"></div>
+            <span>${m.label}</span>
+          </div>`).join("")}
+      </div>
+    </div>`);
+
+  const cats = state.categories.map(cat=>{
+    const hs = state.habits.filter(h=>h.categoryId===cat.id);
+    const pct = catScore(k, cat.id);
+    const rows = hs.map(h=>{
+      const v = habitValue(k,h.id);
+      const streak = habitStreak(h.id);
+      return `
+        <div class="habit-row">
+          <div class="habit-name-wrap">
+            <span class="habit-name">${h.name}</span>
+            ${streak>0?`<span class="streak-pill">${streak}</span>`:""}
+          </div>
+          ${triControl(h, v)}
+        </div>`;
+    }).join("") || '<p class="empty-note">Sin hábitos en esta categoría.</p>';
+    return spec(`
+      <div class="cat-card">
+        <div class="cat-head"><span class="ic">${iconSvg(cat.icon)}</span><span class="name">${cat.name}</span><span class="cat-pct">${pct}%</span></div>
+        ${rows}
+      </div>`);
+  }).join("");
+
+  return `
+    <div class="date-row">${dateBlock}${moodChart}</div>
+    ${moodCard}
+    <div class="cat-grid">${cats || '<p class="empty-note">Añade categorías y hábitos en "Gestionar".</p>'}</div>
+  `;
+}
+
+/* ---------- render: pestaña Estadísticas ---------- */
+function renderStats(){
+  const k = state.selectedDate;
+  const { eyebrow, big } = dateBigLabel(k);
+  const isToday = k===todayKey();
+  const score = dayScore(k);
+  const week = lastNKeysEnding(k,7);
+
+  const dateBar = `
+    <div class="stats-datebar">
+      <span class="eyebrow">${eyebrow}</span>
+      <span class="lbl-date">${big}</span>
+      <span class="date-arrows">
+        <button onclick="go(-1)">‹</button>
+        <button ${isToday?"disabled":""} onclick="go(1)">›</button>
+      </span>
+      <input type="date" class="hidden-date-input" value="${k}" max="${todayKey()}" onchange="jump(this.value)" style="position:static;width:0;height:0;opacity:0;">
+    </div>`;
+
+  const maxH = 96;
+  const bars = week.map(dk=>{
+    const s = dayScore(dk);
+    const hh = Math.max(6,(s/100)*maxH);
+    const d = fromKey(dk);
+    const label = d.toLocaleDateString("es-ES",{weekday:"short"}).charAt(0).toUpperCase();
+    const isSel = dk===k;
+    return `<div class="trend-col">
+      <div class="trend-bar" style="height:${hh}px;background:${zoneColorHex(s)};${isSel?'box-shadow:0 0 0 2px #ffffff55;':''}" title="${dk}: ${s}%" onclick="jump('${dk}')" role="button"></div>
+      <div class="trend-day">${label}</div>
+    </div>`;
+  }).join("");
+
+  const catBars = state.categories.map(cat=>{
+    const hs = state.habits.filter(h=>h.categoryId===cat.id);
+    if(!hs.length) return "";
+    const rate = habitWeekRateForGroup(hs.map(h=>h.id), k);
+    return `<div class="habit-stat-row">
+      <div class="ic" style="color:var(--accent);width:22px;">${iconSvg(cat.icon,16)}</div>
+      <div class="habit-stat-info">
+        <div class="habit-stat-name"><span>${cat.name}</span><span class="streak">${rate}%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${rate}%"></div></div>
+      </div>
+    </div>`;
+  }).join("");
+
+  const habitRows = state.habits.map(h=>{
+    const rate = habitWeekRate(h.id);
+    const streak = habitStreak(h.id);
+    return `<div class="habit-stat-row">
+      <div class="habit-stat-info">
+        <div class="habit-stat-name"><span>${h.name}</span><span class="streak">${streak>0?streak:""}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${rate}%"></div></div>
+      </div>
+    </div>`;
+  }).join("") || '<p class="empty-note">Sin hábitos todavía.</p>';
+
+  return `
+    ${dateBar}
+    <div class="whoop-card">
+      <div class="whoop-ring">
+        ${ringSvg(170,13,score,zoneColorHex(score),"rgba(255,255,255,0.08)")}
+        <div class="center"><b>${score}</b><span>de 100</span></div>
+      </div>
+      <div class="whoop-info"><b>Puntuación del día</b>Calculada sobre los hábitos con dato ese día (se excluyen los marcados N.A.). Verde ≥ 67, amarillo 34–66, rojo &lt; 34.</div>
+    </div>
+    <div class="trend-wrap">
+      <div class="trend-label">Tendencia — 7 días hasta la fecha seleccionada</div>
+      <div class="trend-bars">${bars}</div>
+    </div>
+    <div class="stats-two">
+      ${spec(`<div class="cat-card"><div class="eyebrow" style="margin-bottom:10px;">POR CATEGORÍA (7 días)</div>${catBars}</div>`)}
+      ${spec(`<div class="cat-card"><div class="eyebrow" style="margin-bottom:10px;">POR HÁBITO (7 días)</div>${habitRows}</div>`)}
+    </div>
+  `;
+}
+
+/* ---------- render: pestaña Gestionar ---------- */
+function renderManage(){
+  const catOptions = state.categories.map(c=>`<option value="${c.id}" ${c.id===state.newHabitCat?"selected":""}>${c.name}</option>`).join("");
+  return `
+    <div class="manage-grid">
+      ${spec(`
+        <div class="manage-block">
+          <h3>Categorías</h3>
+          <div class="field-row">
+            <input type="text" placeholder="Nombre de categoría" value="${state.newCatName}"
+              oninput="state.newCatName=this.value" onkeydown="if(event.key==='Enter')addCategory()">
+          </div>
+          <div class="icon-strip">
+            ${ICON_KEYS.map(key=>`<button class="${key===state.newCatIcon?'sel':''}" onclick="state.newCatIcon='${key}';render()">${iconSvg(key,16)}</button>`).join("")}
+          </div>
+          <button class="add-btn" onclick="addCategory()" ${!state.newCatName.trim()?"disabled":""}>Añadir categoría</button>
+          ${state.categories.map(c=>`
+            <div class="list-row"><span class="ic">${iconSvg(c.icon,16)}</span><span class="name">${c.name}</span>
+              <button class="del" onclick="removeCategory('${c.id}')">×</button></div>`).join("")}
+        </div>
+      `)}
+      ${spec(`
+        <div class="manage-block">
+          <h3>Hábitos</h3>
+          <div class="field-row">
+            <input type="text" placeholder="Nombre del hábito" value="${state.newHabitName}"
+              oninput="state.newHabitName=this.value" onkeydown="if(event.key==='Enter')addHabit()">
+            <select onchange="state.newHabitCat=this.value">${catOptions}</select>
+          </div>
+          <div class="field-row" style="margin-top:-4px;">
+            <label class="na-toggle"><input type="checkbox" ${state.newHabitNA?"checked":""} onchange="state.newHabitNA=this.checked"> Incluir opción "N.A."</label>
+          </div>
+          <button class="add-btn" onclick="addHabit()" ${!state.newHabitName.trim() || !state.categories.length?"disabled":""}>Añadir hábito</button>
+          ${state.habits.map(h=>{
+            const cat = state.categories.find(c=>c.id===h.categoryId);
+            return `<div class="list-row"><span class="ic">${cat?iconSvg(cat.icon,16):"—"}</span><span class="name">${h.name}${h.hasNA?' <span style="color:var(--muted);font-size:11px;">(N.A.)</span>':''}</span>
+              <button class="del" onclick="removeHabit('${h.id}')">×</button></div>`;
+          }).join("") || '<p class="empty-note">Sin hábitos. Añade el primero arriba.</p>'}
+        </div>
+      `)}
+    </div>
+  `;
+}
+
+/* ---------- render principal ---------- */
+function render(){
+  const app = document.getElementById("app");
+  if(state.loading){
+    app.innerHTML = `<div style="padding:60px 20px;text-align:center;color:var(--muted);font-size:13px;">Cargando tus hábitos…</div>`;
+    return;
+  }
+  app.innerHTML = `
+    <div class="topbar">
+      <h1>Hábitos</h1>
+      <div style="display:flex;align-items:center;">
+        <div class="tabs">
+          <button class="${state.tab==='hoy'?'active':''}" onclick="setTab('hoy')">Hoy</button>
+          <button class="${state.tab==='stats'?'active':''}" onclick="setTab('stats')">Estadísticas</button>
+          <button class="${state.tab==='manage'?'active':''}" onclick="setTab('manage')">Gestionar</button>
+        </div>
+        <button class="icon-btn" style="margin-left:16px;" title="Exportar a Excel" onclick="exportExcel()">⭳</button>
+        <span class="save-state">${state.saving?"Guardando…":state.cloudSynced===false?"Guardado en este dispositivo":state.cloudSynced===true?"Guardado y sincronizado":""}</span>
+      </div>
+    </div>
+    ${state.tab==='hoy'?renderHoy():state.tab==='stats'?renderStats():renderManage()}
+    <p class="footer-note">Tus datos se guardan automáticamente en tu cuenta de Claude. Usa el botón ⭳ para exportarlos a Excel cuando quieras.</p>
+  `;
+}
+loadState();
+</script>
+</body>
+</html>
